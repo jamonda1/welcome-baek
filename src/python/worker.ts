@@ -1,4 +1,5 @@
 import type { loadPyodide as pyodideLoader } from 'pyodide';
+import type { PyCallable } from 'pyodide/ffi';
 import type { PythonAssets, PythonTask, PythonTaskResult } from './protocol';
 
 declare const loadPyodide: typeof pyodideLoader;
@@ -12,7 +13,7 @@ const compileSource = [
   '    marshal.dump(compile(__wb_source, "Main.py", "exec", dont_inherit=True), bytecode_file)',
 ].join('\n');
 
-const executeBytecode = [
+const prepareExecution = [
   'import marshal, sys, types',
   'with open("/tmp/welcome-baek.pyc", "rb") as bytecode_file:',
   '    code = marshal.load(bytecode_file)',
@@ -21,15 +22,17 @@ const executeBytecode = [
   'sys.modules["__main__"] = main',
   'sys.argv = ["Main.py"]',
   'stdout, stderr = sys.stdout, sys.stderr',
-  'try:',
-  '    exec(code, main.__dict__)',
-  'except SystemExit as error:',
-  '    if error.code not in (0, None):',
-  '        raise RuntimeError(f"SystemExit: {error.code}") from None',
-  'finally:',
-  '    for stream in (stdout, stderr):',
-  '        if not stream.closed:',
-  '            stream.flush()',
+  'def execute():',
+  '    try:',
+  '        exec(code, main.__dict__)',
+  '    except SystemExit as error:',
+  '        if error.code not in (0, None):',
+  '            raise RuntimeError(f"SystemExit: {error.code}") from None',
+  '    finally:',
+  '        for stream in (stdout, stderr):',
+  '            if not stream.closed:',
+  '                stream.flush()',
+  'execute',
 ].join('\n');
 
 function serveRuntimeFiles(assets: PythonAssets) {
@@ -87,13 +90,16 @@ async function run(task: PythonTask, assets: PythonAssets): Promise<PythonTaskRe
   };
   python.setStdout({ write: writer(output, stdout) });
   python.setStderr({ write: writer(diagnostics, stderr) });
-  self.postMessage({ phase: 'running' });
+  const execute: PyCallable = python.runPython(prepareExecution);
 
   let error: string | undefined;
   try {
-    python.runPython(executeBytecode);
+    self.postMessage({ phase: 'running' });
+    execute();
   } catch (failure) {
     error = failure instanceof Error ? failure.message : String(failure);
+  } finally {
+    execute.destroy();
   }
   stdout.push(output.decode());
   stderr.push(diagnostics.decode());
