@@ -1,7 +1,7 @@
 {
     "manifest_version": 3,
     "name": "Welcome Baek",
-    "version": "1.2.0",
+    "version": "1.2.1",
     "minimum_chrome_version": "111",
     "description": "Better coding experience for Baekjoon",
     "permissions": ["storage"],
@@ -19,7 +19,13 @@
         }
     },
     "sandbox": {
-        "pages": ["java-sandbox.html", "python-sandbox.html", "native-sandbox.html", "javascript-sandbox.html", "csharp-sandbox.html"]
+        "pages": [
+            "java-sandbox.html",
+            "python-sandbox.html",
+            "native-sandbox.html",
+            "javascript-sandbox.html",
+            "csharp-sandbox.html"
+        ]
     },
     "content_security_policy": {
         "sandbox": "sandbox allow-scripts; default-src 'none'; script-src 'self' 'unsafe-eval' 'wasm-unsafe-eval'; worker-src blob:; connect-src 'none'"
@@ -30,7 +36,12 @@
             "matches": ["https://www.acmicpc.net/*", "https://acmicpc.net/*"]
         },
         {
-            "resources": ["python-sandbox.html", "python/pyodide.asm.wasm", "python/python_stdlib.zip", "python/pyodide-lock.json"],
+            "resources": [
+                "python-sandbox.html",
+                "python/pyodide.asm.wasm",
+                "python/python_stdlib.zip",
+                "python/pyodide-lock.json"
+            ],
             "matches": ["https://www.acmicpc.net/*", "https://acmicpc.net/*"]
         },
         {
