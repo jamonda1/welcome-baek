@@ -28,7 +28,7 @@ diff --git a/web/runner/src/lib.rs b/web/runner/src/lib.rs
      Compile,
      Check,
      Run,
-@@ -177,25 +183,39 @@ async fn execute(
+@@ -177,29 +183,43 @@ async fn execute(
          return Err("Use Compile to check Java source".into());
      }
      let output_id = Arc::new(AtomicU32::new(id));
@@ -64,7 +64,7 @@ diff --git a/web/runner/src/lib.rs b/web/runner/src/lib.rs
 +        emit(&json!({"id": id, "type": "bytecode", "classes": classes}))?;
 +    }
 +    if matches!(request.action, Action::Run | Action::Execute) {
-         emit(&json!({"id": id, "type": "phase", "phase": "running"}))?;
+-        emit(&json!({"id": id, "type": "phase", "phase": "running"}))?;
          let memory = Memory::new("playground");
 -        classes.load_into(&memory).await?;
 +        for bytecode in classes.values() {
@@ -77,6 +77,11 @@ diff --git a/web/runner/src/lib.rs b/web/runner/src/lib.rs
          let vm = VM::new(config).await?;
 +        let input = vm.object("java.io.ByteArrayInputStream", "[B", &[request.stdin.as_bytes().to_vec()]).await?;
 +        vm.invoke("java.lang.System", "setIn(Ljava/io/InputStream;)V", &[input]).await?;
++        emit(&json!({"id": id, "type": "phase", "phase": "running"}))?;
          if let Err(error) = vm.invoke_main(&[] as &[&str]).await {
              return report_vm_error(id, &vm, error).await;
          }
+     }
+     emit(&json!({"id": id, "type": "done"}))?;
+     Ok(())
+ }
